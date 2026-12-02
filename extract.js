@@ -38,8 +38,9 @@ function parseUsedOfLimit(text) {
 }
 
 // アカウントメニューの形式 "22h 37m available of 30h"(残り / 上限)。
-// 翻訳されると語順が入れ替わることがあるが、残りが上限を超えることはないので、
-// 2つの長さのうち小さいほうを残り、大きいほうを上限とみなす。
+// 日本語に翻訳されると "30時間中22時間37分利用可能" のように語順が入れ替わるが、
+// 残りが上限を超えることはないので、2つの長さのうち小さいほうを残り、大きいほうを上限とみなす。
+// "30h available of 30h" は "30時間利用可能" と1つにまとめられることがあり、その場合は読まない。
 function parseAvailableOf(text) {
   if (text.includes('$')) return null; // 金額の枠(AI Models)は対象外
   const durations = findDurations(text);

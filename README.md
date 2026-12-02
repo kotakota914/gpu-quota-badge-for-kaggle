@@ -15,7 +15,7 @@ The toolbar icon shows how many GPU hours you have left, and it updates by itsel
 > **Unofficial.** This project is not affiliated with, endorsed by, or sponsored by Kaggle or Google. "Kaggle" is a trademark of its owner.
 
 **Status:** v0.1.0, an early version. Not yet published on the Chrome Web Store. Install it from source (see below).
-It has not yet been run as an installed extension. See [What has been verified](#what-has-been-verified).
+It has been checked as an installed extension by an automated run in Chrome, but not yet in everyday use. See [What has been verified](#what-has-been-verified).
 
 ## Why
 
@@ -90,6 +90,7 @@ flowchart LR
 | `popup.html` / `popup.js` / `popup.css` | The popup. Shows the saved values. It never touches the Kaggle page. |
 | `_locales/` | UI text in English and Japanese. |
 | `tests/` | Automated tests. |
+| `tools/check_in_chrome.mjs` | Loads the extension into a real Chrome and checks the whole flow against a fake Kaggle page. |
 | `tools/make_icons.py` | Regenerates the icons with dependency-free Python. |
 
 ### Where the numbers come from
@@ -118,7 +119,7 @@ As of December 2026, Kaggle shows the quota in three places, each in its own for
 
   A quota badge is only useful if it is current, and with `activeTab` it would be stale most of the time. The price is a site-access warning at install time, limited to this one host. The script only reads; it never modifies the page.
 - **All Kaggle pages, not just `/settings`.** Kaggle switches pages without reloading (confirmed: a script variable set on the home page was still there after opening Settings from the menu), so a script limited to `/settings` would not start when you navigate there. The account menu, the most convenient source, is also on every page.
-- **Parsing that survives translation.** Chrome's page translation rewrites text such as `30 hrs`. The Settings format is read by its digits and separators only (`07:23 / 30 …`), ignoring the unit. In the account-menu format the two durations may swap places when translated, so the smaller one is taken as the time left (it can never exceed the limit). English and Japanese units are recognized. If a text does not match exactly, nothing is saved: showing no update is better than showing a wrong number.
+- **Parsing that survives translation.** Chrome's page translation rewrites these texts: `07:23 / 30 hrs` becomes `07:23 / 30時間` in Japanese, and `22h 37m available of 30h` becomes `30時間中22時間37分利用可能`, with the two durations swapped. So the Settings format is read by its digits and separators only, ignoring the unit, and in the account-menu format the smaller duration is taken as the time left (it can never exceed the limit). English and Japanese units are recognized. If a text does not match exactly, nothing is saved: showing no update is better than showing a wrong number.
 - **Reset time: screen first, schedule as fallback.** Kaggle shows "Reset in …" only in a tooltip. The extension does not fake a mouse hover to make it appear. Until you hover there yourself, it uses the schedule confirmed on screen on 2026-12-02 (Saturday 00:00 UTC, weekly) and says so in the popup.
 - **Old values are marked, not hidden.** The extension cannot know what happened after the last reading. So the popup always shows when each value was read, the badge turns gray after 24 hours, and after a reset it shows `?`.
 - **Numbers and times only.** The saved data is the time left, the limit, when they were read, and the reset time. No user name or any other account detail is read or stored. It is kept in `chrome.storage.local`, so it stays on this device.
@@ -150,7 +151,13 @@ There is nothing to install. Tests use only what ships with Node.js (version 18 
 node --test
 ```
 
-The tests cover the text parsing (including translated text and look-alike rows), reading from copies of the real page structure, what gets saved, the reset schedule, freshness, badge text and colors, the content script's flow, both locale files, and the manifest.
+The tests cover the text parsing (including text as Chrome actually translated it, and look-alike rows), reading from copies of the real page structure, what gets saved, the reset schedule, freshness, badge text and colors, the content script's flow, both locale files, and the manifest.
+
+A second check loads the extension into a real Chrome and runs the whole flow. It starts Chrome without a window in a throwaway profile, so your own Chrome is not touched, and it serves a fake Kaggle page with sample numbers instead of contacting Kaggle. It expects Chrome at the default macOS location; set `CHROME_PATH` to use another one.
+
+```bash
+node tools/check_in_chrome.mjs
+```
 
 ### What has been verified
 
@@ -159,16 +166,18 @@ The tests cover the text parsing (including translated text and look-alike rows)
 | Logic and configuration | 27 automated tests. |
 | Reading real pages | On 2026-12-02, on a signed-in Kaggle account (English UI), `extract.js` read all three places correctly: Settings (`00:00 / 30 hrs`, `00:00 / 20 hrs`), account menu (`30h available of 30h`), and tooltip (`Reset in 67h:30m`). |
 | Automatic reading across page switches | The code of `shared.js`, `extract.js`, and `content.js` was run on the real site with only the storage replaced by a stand-in. Opening the menu, hovering the ring, and navigating to Settings each produced one save. One check took 0.7 ms on the Settings page. |
-| Popup | Rendered with a mocked `chrome` API: normal, low, medium, after reset, and empty states, across both themes and both languages. |
+| Running as an installed extension | `tools/check_in_chrome.mjs` loaded the extension into Chrome 158 and passed all 25 checks against a fake Kaggle page: the content script reads the Settings rows, the account menu, and the tooltip; the service worker sets the badge text and color (blue, amber, red, gray, `?`); the 30-minute alarm is registered; the popup shows the saved values and refreshes while open; nothing is read on another site; no errors are logged. |
+| Pages translated by Chrome | The same fake page was translated from English to Japanese by Chrome 158's own page translation, and the extension read the translated page: Settings (GPU and TPU), the account menu (`30時間中22時間37分利用可能`, `30時間のうち45分利用可能`), and the tooltip. One case is skipped on purpose; see [Known limitations](#known-limitations). |
+| Popup | Rendered with a mocked `chrome` API: normal, low, medium, after reset, and empty states, across both themes and both languages. The popup of the loaded extension was also captured once and looked the same. |
 | Manifest | Chrome 158 packaged the extension without errors. |
 
 Not verified yet:
 
 | Not verified | Why |
 |---|---|
-| Running as an installed extension (badge, content-script injection, alarms) | Chrome does not load unpacked extensions from the command line. It needs a manual check through `chrome://extensions`. |
+| Everyday use in a normal Chrome window | The automated run uses a fake page and reads the badge through Chrome's API. Nobody has yet looked at the badge on a real toolbar while using the real Kaggle site with the extension installed. |
 | Non-zero usage on the real page | The account had used 0 hours that week. The `07:23 / 30 hrs` and `22h 37m available of 30h` shapes in the tests follow the format seen on screen, not a real reading. |
-| Pages translated by Chrome | The translated texts in the tests are assumptions about what the translation produces. |
+| Translation of the real Kaggle page | Translation was checked on the fake page, which copies the structure around the quota but not the whole site. Languages other than Japanese were not tried. |
 | The notebook editor | Opening it starts a session, so it was left out of the read-only survey. Whether it shows the quota is unknown. |
 
 To build a ZIP for the Chrome Web Store (only the files the extension needs):
@@ -189,7 +198,7 @@ python3 tools/make_icons.py
 - **It depends on Kaggle's page structure.** If Kaggle changes how the quota is displayed, reading stops until the extension is updated. It is designed to stop rather than show a wrong number.
 - **The used-time format is read as hours:minutes.** `07:23 / 30 hrs` is taken as 7 hours 23 minutes. This could not be confirmed with a non-zero value on the real page.
 - **TPU comes from the Settings page only.** The account menu does not list it.
-- **Translated pages are supported for English and Japanese units only.** In other languages the Settings page should still be readable (its format is digits only), but the account menu will be skipped.
+- **Translated pages: English and Japanese units only, with one gap.** When the whole quota is unused, Chrome's Japanese translation merges `30h available of 30h` into `30時間利用可能`. One number cannot be told apart as "left" or "limit", so the account menu is skipped in that case; the Settings page still reads. In other languages the Settings page should still be readable (its format is digits only), but the account menu will be skipped.
 - **The reset schedule may change.** The built-in schedule is Saturday 00:00 UTC. If Kaggle changes it, the countdown is wrong until you hover over the GPU ring once.
 - **One account per browser profile.** No account name is stored, so if you switch Kaggle accounts the badge shows whichever was read last.
 - **The badge can lag by up to 30 minutes** when switching to the gray or `?` state.

@@ -124,6 +124,18 @@ function accountMenu({ gpu = '22h 37m available of 30h', tooltip, wrap = (text) 
 
 const GPU_TOOLTIP = 'Used: 7h:23m, Reserved by running sessions: 0h:0m, Reset in 67h:30m';
 
+// Chrome 158 のページ翻訳(英語 → 日本語)が、上の見本を実際にどう書き換えたかの記録(2026年12月2日)。
+const TRANSLATED = {
+  settingsGpu: '07:23 / 30時間', // 元: 07:23 / 30 hrs
+  settingsTpu: '00:00 / 20時間', // 元: 00:00 / 20 hrs
+  settingsMoney: '0.00ドル / 10.00ドル', // 元: $0.00 / $10.00
+  menu: '30時間中22時間37分利用可能', // 元: 22h 37m available of 30h(語順が入れ替わる)
+  menuMinutes: '30時間のうち45分利用可能', // 元: 45m available of 30h
+  menuFull: '30時間利用可能', // 元: 30h available of 30h(2つの数字が1つにまとめられる)
+  menuMoney: '毎日：10.00ドル利用可能', // 元: Daily: $10.00 available of $10.00
+  tooltip: '使用時間: 7時間23分、実行中のセッションにより予約済み: 0時間0分、リセットまで67時間30分',
+};
+
 // ---------------------------------------------------------------------------
 // 拡張のファイルを「箱」の中で読み込む道具。
 // ---------------------------------------------------------------------------
@@ -183,7 +195,8 @@ test('findDurations: 文中の「長さ」を分に直して取り出す', () =>
   assert.deepEqual(plain(findDurations('22h 37m available of 30h')), [1357, 1800]);
   assert.deepEqual(plain(findDurations('45m available of 30h')), [45, 1800]);
   assert.deepEqual(plain(findDurations('Reset in 67h:30m')), [4050]);
-  assert.deepEqual(plain(findDurations('30時間中22時間37分が利用可能')), [1800, 1357]);
+  assert.deepEqual(plain(findDurations(TRANSLATED.menu)), [1800, 1357]);
+  assert.deepEqual(plain(findDurations(TRANSLATED.tooltip)), [443, 0, 4050]);
   assert.deepEqual(plain(findDurations('3 months ago, 5 hats')), []); // 単位に見えるだけの英単語は拾わない
 });
 
@@ -194,13 +207,14 @@ test('parseUsedOfLimit: 設定ページの「使用 時:分 / 上限」を読む
   // 上限を超えて使っていても、残りはマイナスにしない
   assert.deepEqual(plain(parseUsedOfLimit('30:05 / 30 hrs')), { remainingMin: 0, limitMin: 1800 });
   // 単位が翻訳されていても読める
-  assert.deepEqual(plain(parseUsedOfLimit('07:23 / 30時間')), { remainingMin: 1357, limitMin: 1800 });
+  assert.deepEqual(plain(parseUsedOfLimit(TRANSLATED.settingsGpu)), { remainingMin: 1357, limitMin: 1800 });
 });
 
 test('parseUsedOfLimit: 時間の枠ではないものは読まない', () => {
   const { parseUsedOfLimit } = loadExtract();
   assert.equal(parseUsedOfLimit('3.69 GB / 214.75 GB'), null);
   assert.equal(parseUsedOfLimit('$0.00 / $10.00'), null);
+  assert.equal(parseUsedOfLimit(TRANSLATED.settingsMoney), null);
   assert.equal(parseUsedOfLimit('07:75 / 30 hrs'), null); // 75分はありえない
   assert.equal(parseUsedOfLimit('00:00 / 0 hrs'), null);
   assert.equal(parseUsedOfLimit('Posted at 07:23 / 30 comments so far'), null);
@@ -213,14 +227,19 @@ test('parseAvailableOf: アカウントメニューの「残り / 上限」を�
   assert.deepEqual(plain(parseAvailableOf('45m available of 30h')), { remainingMin: 45, limitMin: 1800 });
   assert.deepEqual(plain(parseAvailableOf('0h available of 30h')), { remainingMin: 0, limitMin: 1800 });
   // 翻訳で語順が入れ替わっても、小さいほうを残りとして読む
-  assert.deepEqual(plain(parseAvailableOf('30時間中22時間37分が利用可能')), { remainingMin: 1357, limitMin: 1800 });
+  assert.deepEqual(plain(parseAvailableOf(TRANSLATED.menu)), { remainingMin: 1357, limitMin: 1800 });
+  assert.deepEqual(plain(parseAvailableOf(TRANSLATED.menuMinutes)), { remainingMin: 45, limitMin: 1800 });
+  // 翻訳で数字が1つにまとめられたものは、残りか上限か区別できないので読まない
+  assert.equal(parseAvailableOf(TRANSLATED.menuFull), null);
   assert.equal(parseAvailableOf('Daily: $10.00 available of $10.00'), null); // 金額の枠
+  assert.equal(parseAvailableOf(TRANSLATED.menuMoney), null);
   assert.equal(parseAvailableOf('30h'), null);
 });
 
 test('parseTooltip: 補足表示から、使用・予約・リセットまでの時間を読む', () => {
   const { parseTooltip } = loadExtract();
   assert.deepEqual(plain(parseTooltip(GPU_TOOLTIP)), { usedMin: 443, reservedMin: 0, resetInMin: 4050 });
+  assert.deepEqual(plain(parseTooltip(TRANSLATED.tooltip)), { usedMin: 443, reservedMin: 0, resetInMin: 4050 });
   assert.equal(parseTooltip('Used: $0.00'), null); // 金額の枠の補足表示
 });
 
@@ -253,13 +272,16 @@ test('readQuotas: 補足表示が出ているときは、リセットまでの�
 
 test('readQuotas: 翻訳機能で書き換えられたページでも読める', () => {
   const { readQuotas } = loadExtract();
-  const settings = settingsPage({ gpu: '07:23 / 30時間', tpu: '00:00 / 20時間', wrap: translated });
+  const settings = settingsPage({ gpu: TRANSLATED.settingsGpu, tpu: TRANSLATED.settingsTpu, wrap: translated });
   assert.deepEqual(plain(readQuotas(settings)), {
     gpu: { remainingMin: 1357, limitMin: 1800 },
     tpu: { remainingMin: 1200, limitMin: 1200 },
   });
-  const menu = accountMenu({ gpu: '30時間中22時間37分が利用可能', wrap: translated });
-  assert.deepEqual(plain(readQuotas(menu)), { gpu: { remainingMin: 1357, limitMin: 1800 } });
+  const menu = accountMenu({ gpu: TRANSLATED.menu, tooltip: TRANSLATED.tooltip, wrap: translated });
+  assert.deepEqual(plain(readQuotas(menu)), { gpu: { remainingMin: 1357, limitMin: 1800 }, resetInMin: 4050 });
+  // 数字が1つにまとめられた場合は GPU を読み飛ばす(間違った値は返さない)
+  const full = accountMenu({ gpu: TRANSLATED.menuFull, wrap: translated });
+  assert.deepEqual(plain(readQuotas(full)), {});
 });
 
 test('readQuotas: 利用枠と関係のない文章は読まない', () => {
