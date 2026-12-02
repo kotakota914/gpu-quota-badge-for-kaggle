@@ -1,0 +1,30 @@
+{
+  "extName": { "message": "GPU Quota Badge for Kaggle" },
+  "extDescription": {
+    "message": "Kaggle の週ごとの GPU 利用枠の残り時間を、ツールバーのバッジに表示します。非公式のツールです。"
+  },
+  "left": { "message": "残り $1" },
+  "unknown": { "message": "不明" },
+  "usedOf": { "message": "使用 $1 / 上限 $2" },
+  "lastRead": { "message": "読み取り: $1($2)" },
+  "durationHM": { "message": "$1時間$2分" },
+  "durationH": { "message": "$1時間" },
+  "durationM": { "message": "$1分" },
+  "durationDH": { "message": "$1日$2時間" },
+  "staleAging": { "message": "1日以上前に読み取った値です。現在とは違っている可能性があります。" },
+  "staleReset": {
+    "message": "読み取った後に週ごとのリセットがありました。Kaggle を開くと更新されます。"
+  },
+  "resetIn": { "message": "リセットまで $1($2)" },
+  "resetConfirmed": { "message": "リセット時刻は Kaggle の画面から読み取りました。" },
+  "resetAssumed": {
+    "message": "リセット時刻は通常の予定(土曜 0:00 UTC)です。Kaggle のアカウントメニューで GPU の丸いグラフにカーソルを合わせると、実際の時刻を読み取ります。"
+  },
+  "emptyState": {
+    "message": "まだ読み取っていません。Kaggle の設定ページか、アカウントメニュー(右上の自分の画像)を開いてください。"
+  },
+  "openSettings": { "message": "Kaggle の設定ページを開く" },
+  "howItUpdates": {
+    "message": "設定ページやアカウントメニューに利用枠が表示されると、自動で更新されます。"
+  }
+}

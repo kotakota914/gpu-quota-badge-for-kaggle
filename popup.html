@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <h1 data-i18n="extName"></h1>
+
+    <!-- 読み取った利用枠(GPU、TPU)をここに並べる。中身は popup.js が作る -->
+    <div id="quotas"></div>
+
+    <!-- 次のリセットまでの時間 -->
+    <section id="reset" hidden>
+      <p id="reset-line"></p>
+      <p id="reset-source" class="note"></p>
+    </section>
+
+    <!-- まだ一度も読み取っていないときの案内 -->
+    <p id="empty" class="note" hidden data-i18n="emptyState"></p>
+
+    <button id="open-settings" type="button" data-i18n="openSettings"></button>
+    <p class="note" data-i18n="howItUpdates"></p>
+
+    <script src="shared.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

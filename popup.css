@@ -1,0 +1,146 @@
+:root {
+  color-scheme: light dark;
+  --text: #1f1f1f;
+  --muted: #5f6368;
+  --line: #e0e3e7;
+  --bg: #ffffff;
+  --accent: #1a73e8;
+  --critical: #d93025;
+  --low: #b06000;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #e8eaed;
+    --muted: #9aa0a6;
+    --line: #3c4043;
+    --bg: #202124;
+    --accent: #8ab4f8;
+    --critical: #f28b82;
+    --low: #fdd663;
+  }
+}
+
+body {
+  width: 320px;
+  margin: 0;
+  padding: 12px 14px 14px;
+  font: 13px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+h1 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+p {
+  margin: 0;
+}
+
+.note {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* 利用枠1つ分。--level が横棒と残り時間の色になる */
+.quota {
+  --level: var(--accent);
+  padding: 8px 0 10px;
+  border-top: 1px solid var(--line);
+}
+
+.quota.low {
+  --level: var(--low);
+}
+
+.quota.critical {
+  --level: var(--critical);
+}
+
+/* 古いかもしれない値は、色を落として「確かではない」ことを示す */
+.quota.aging,
+.quota.reset {
+  --level: var(--muted);
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.left {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--level);
+}
+
+.bar {
+  height: 6px;
+  margin: 4px 0 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--level);
+}
+
+.usage {
+  font-variant-numeric: tabular-nums;
+}
+
+.read {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.warning {
+  margin-top: 4px;
+  padding: 4px 8px;
+  border-left: 3px solid var(--low);
+  font-size: 12px;
+}
+
+#reset {
+  padding: 8px 0 2px;
+  border-top: 1px solid var(--line);
+}
+
+#reset-line {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+#open-settings {
+  width: 100%;
+  margin: 2px 0 8px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--bg);
+  background: var(--accent);
+  cursor: pointer;
+}
+
+#open-settings:hover {
+  opacity: 0.9;
+}
+
+body > .note:last-of-type {
+  margin-bottom: 0;
+}

@@ -1,0 +1,30 @@
+{
+  "extName": { "message": "GPU Quota Badge for Kaggle" },
+  "extDescription": {
+    "message": "See how much of your weekly Kaggle GPU quota is left, right on the toolbar badge. Unofficial."
+  },
+  "left": { "message": "$1 left" },
+  "unknown": { "message": "Unknown" },
+  "usedOf": { "message": "Used $1 of $2" },
+  "lastRead": { "message": "Read $1 ($2)" },
+  "durationHM": { "message": "$1h $2m" },
+  "durationH": { "message": "$1h" },
+  "durationM": { "message": "$1m" },
+  "durationDH": { "message": "$1d $2h" },
+  "staleAging": { "message": "Read more than a day ago. It may be out of date." },
+  "staleReset": {
+    "message": "The weekly quota has reset since this was read. Open Kaggle to update it."
+  },
+  "resetIn": { "message": "Resets in $1 ($2)" },
+  "resetConfirmed": { "message": "Reset time read from Kaggle." },
+  "resetAssumed": {
+    "message": "Reset time is the usual schedule (Saturday 00:00 UTC). To confirm it, hover over the GPU ring in Kaggle's account menu."
+  },
+  "emptyState": {
+    "message": "Nothing read yet. Open Kaggle's Settings page, or the account menu (your picture, top right) on any Kaggle page."
+  },
+  "openSettings": { "message": "Open Kaggle Settings" },
+  "howItUpdates": {
+    "message": "Updates by itself whenever Kaggle shows your quota: on the Settings page or in the account menu."
+  }
+}
